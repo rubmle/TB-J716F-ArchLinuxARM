@@ -280,6 +280,19 @@ def cleanup(rootfs):
                 shutil.rmtree(path)
             else:
                 path.unlink()
+    # The image builder requires runtime directories to be empty; devtmpfs,
+    # proc, sysfs and tmpfs are mounted by the kernel/systemd at boot. Arch
+    # tarballs may ship e.g. /dev/null, so clear anything left behind.
+    for name in ('dev', 'proc', 'sys', 'run'):
+        directory = rootfs / name
+        if not directory.is_dir() or directory.is_symlink():
+            continue
+        for path in directory.iterdir():
+            if path.is_dir() and not path.is_symlink():
+                shutil.rmtree(path)
+            else:
+                path.unlink()
+            removed.append(str(path.relative_to(rootfs)))
     return removed
 
 

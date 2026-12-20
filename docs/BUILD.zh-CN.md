@@ -120,3 +120,4 @@ python3 "$(find "$WORK/avb" -maxdepth 1 -name 'avbtool*' | head -1)" \
 - 启动镜像上限 100663296 字节；默认 cmdline 见 `configs/cmdline.txt`。
 - 无 `--stock-boot` 时 manifest 中 `stock_header_synthesized` 为 true、`stock_boot_sha256` 为 null。
 - `prepare-arch-rootfs.py` 默认在缺少设备固件时只打印警告；本地可用 `--strict-firmware` 强制失败。
+- `prepare-arch-rootfs.py` 会清空 rootfs 的 `/dev`、`/proc`、`/sys`、`/run`（运行时由内核/systemd 挂载），这是镜像脚本的要求。
