@@ -17,6 +17,8 @@
    - **`tb-j716f-rootfs`**：`arch-rootfs.sparse.img`
 5. 按 [docs/INSTALL.zh-CN.md](docs/INSTALL.zh-CN.md) 用 fastboot 刷入。
 
+> artifacts 默认保留 14 天，请及时下载。
+
 构建过程：下载固定版本的 Linux 7.4-rc2 源码 → 应用本仓库里的移植补丁与 PR#4 覆盖文件 → 用本仓库的内核配置与配置片段编译 Image/DTB/模块 → 下载 Arch Linux ARM aarch64 rootfs 并准备镜像 → 生成 boot 镜像、no-op DTBO 和关闭校验的 vbmeta。所有产物只上传为该次 workflow 的 artifacts。
 
 ### 可选输入
