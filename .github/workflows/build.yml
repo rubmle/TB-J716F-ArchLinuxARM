@@ -44,8 +44,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential bc bison flex libssl-dev libelf-dev libncurses-dev \
             python3 git curl xz-utils zstd device-tree-compiler \
-            qemu-user-static binfmt-support e2fsprogs ca-certificates
-          sudo update-binfmts --enable qemu-aarch64 2>/dev/null || true
+            qemu-user-binfmt e2fsprogs ca-certificates
+          sudo systemctl restart systemd-binfmt 2>/dev/null || true
+          ls /proc/sys/fs/binfmt_misc/ 2>/dev/null || true
 
       - name: Collect user inputs
         env:
@@ -216,8 +217,8 @@ jobs:
           {
             echo "## TB-J716F Arch build"
             echo ""
-            echo "- Kernel release: `${KERNEL_RELEASE}`"
+            echo "- Kernel release: ${KERNEL_RELEASE}"
             echo "- Firmware files supplied: $(find fw -type f 2>/dev/null | wc -l)"
-            echo "- Artifacts: `tb-j716f-boot` (boot image, Image, DTB, modules, dtbo-noop, vbmeta-disable, SHA256SUMS) and `tb-j716f-rootfs` (arch-rootfs.sparse.img)"
-            if [ -f dist/credentials.txt ]; then echo "- alarm password is in `dist/credentials.txt` inside the boot artifact."; fi
+            echo "- Artifacts: tb-j716f-boot (boot image, Image, DTB, modules, dtbo-noop, vbmeta-disable, SHA256SUMS) and tb-j716f-rootfs (arch-rootfs.sparse.img)"
+            if [ -f dist/credentials.txt ]; then echo "- alarm password is in dist/credentials.txt inside the boot artifact."; fi
           } >> "$GITHUB_STEP_SUMMARY"
