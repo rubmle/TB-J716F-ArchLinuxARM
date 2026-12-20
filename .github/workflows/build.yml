@@ -42,7 +42,8 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential bc bison flex libssl-dev libelf-dev libncurses-dev \
+            build-essential gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            bc bison flex libssl-dev libelf-dev libncurses-dev \
             python3 git curl xz-utils zstd device-tree-compiler \
             qemu-user-binfmt e2fsprogs ca-certificates
           sudo systemctl restart systemd-binfmt 2>/dev/null || true
@@ -74,13 +75,14 @@ jobs:
           if [ -f ssh-pubkey.pub ]; then cp ssh-pubkey.pub inputs/ssh-pubkey.pub; fi
           if [ -n "${J716F_SSH_PUBKEY:-}" ]; then printf '%s\n' "$J716F_SSH_PUBKEY" > inputs/ssh-pubkey.pub; fi
           if [ ! -f fw/regulatory.db ]; then
-            mirror=https://mirrors.tuna.tsinghua.edu.cn/archlinuxarm
-            pkg=$(curl -fsSL "$mirror/aarch64/core/" | grep -oE 'wireless-regdb-[^"<>]*\.pkg\.tar\.[a-z0-9]+' | sort -u | tail -1 || true)
-            if [ -n "$pkg" ]; then
-              curl -fsSL --retry 3 -o /tmp/regdb.pkg "$mirror/aarch64/core/$pkg"
-              rm -rf /tmp/regdb && mkdir -p /tmp/regdb && tar -xf /tmp/regdb.pkg -C /tmp/regdb
-              find /tmp/regdb -name 'regulatory.db*' -exec cp {} fw/ \;
-            fi
+            for base in https://mirror.archlinuxarm.org https://mirrors.tuna.tsinghua.edu.cn/archlinuxarm; do
+              pkg=$(curl -fsSL --retry 3 --max-time 60 "$base/aarch64/core/" | grep -oE 'wireless-regdb-[^"<>]*\.pkg\.tar\.[a-z0-9]+' | sort -u | tail -1 || true)
+              if [ -n "$pkg" ] && curl -fsSL --retry 3 --max-time 120 -o /tmp/regdb.pkg "$base/aarch64/core/$pkg"; then
+                rm -rf /tmp/regdb && mkdir -p /tmp/regdb && tar -xf /tmp/regdb.pkg -C /tmp/regdb
+                find /tmp/regdb -name 'regulatory.db*' -exec cp {} fw/ \;
+                break
+              fi
+            done
           fi
           echo "firmware files: $(find fw -type f | wc -l)"
           ls -la inputs
@@ -122,9 +124,14 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/rootfs"
           sudo tar -xpf "$WORK/alarm.tar.gz" -C "$GITHUB_WORKSPACE/rootfs"
           sudo cp --remove-destination /etc/resolv.conf "$GITHUB_WORKSPACE/rootfs/etc/resolv.conf"
-          mirror=https://mirrors.tuna.tsinghua.edu.cn/archlinuxarm
-          pkg=$(curl -fsSL "$mirror/aarch64/core/" | grep -oE 'busybox-[^"<>]*\.pkg\.tar\.[a-z0-9]+' | sort -u | tail -1)
-          curl -fsSL --retry 3 -o "$WORK/busybox.pkg" "$mirror/aarch64/core/$pkg"
+          got=0
+          for base in https://mirror.archlinuxarm.org https://mirrors.tuna.tsinghua.edu.cn/archlinuxarm; do
+            pkg=$(curl -fsSL --retry 3 --max-time 60 "$base/aarch64/core/" | grep -oE 'busybox-[^"<>]*\.pkg\.tar\.[a-z0-9]+' | sort -u | tail -1 || true)
+            if [ -n "$pkg" ] && curl -fsSL --retry 3 --max-time 120 -o "$WORK/busybox.pkg" "$base/aarch64/core/$pkg"; then
+              got=1; break
+            fi
+          done
+          [ "$got" = 1 ] || { echo 'busybox package not found'; exit 1; }
           sudo tar -xf "$WORK/busybox.pkg" -C "$GITHUB_WORKSPACE/rootfs"
           sudo mkdir -p "$GITHUB_WORKSPACE/rootfs/usr/lib/modules/modules-tmp"
           sudo tar -xzf "$DIST/modules-${KERNEL_RELEASE}.tar.gz" -C "$GITHUB_WORKSPACE/rootfs/usr/lib/modules/modules-tmp"
