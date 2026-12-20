@@ -24,6 +24,13 @@ BOOT_PARTITION_BYTES = 100663296
 ALLOWED_ROOT_BYTES = (116237611008, 124827545600)
 DEFAULT_CMDLINE = ('console=tty0 rdinit=/init clk_ignore_unused pd_ignore_unused '
                    'cma=256M loglevel=7 panic=0')
+# Android v2 boot header values used by the stock TB-J716F boot image.
+# Used when --stock-boot is not supplied (header layout/addresses/os_version).
+DEFAULT_STOCK_HEADER = {
+    'kernel_addr': 0x00008000, 'ramdisk_addr': 0x01000000, 'second_addr': 0,
+    'tags_addr': 0x00000100, 'page': 4096, 'version': 2,
+    'os_version': 369099125, 'dtb_addr': 0x01f00000, 'board': '',
+}
 FSCK_DIR = 'lib/j716f-fsck'
 LOADER_NAME = 'ld-linux-aarch64.so.1'
 
@@ -335,7 +342,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--kernel', required=True, type=Path)
     parser.add_argument('--dtb', required=True, type=Path)
-    parser.add_argument('--stock-boot', required=True, type=Path)
+    parser.add_argument('--stock-boot', type=Path, default=None,
+                        help='Optional stock TB-J716F boot image used only for its Android v2 header; synthesized defaults are used when omitted')
     parser.add_argument('--kernel-release', required=True)
     parser.add_argument('--modules-dir', required=True, type=Path)
     parser.add_argument('--rootfs', required=True, type=Path)
@@ -351,7 +359,7 @@ def main():
     args = parser.parse_args()
     if args.output.exists():
         parser.error('Output must be new')
-    stock = parse_stock_boot(args.stock_boot.read_bytes())
+    stock = parse_stock_boot(args.stock_boot.read_bytes()) if args.stock_boot else dict(DEFAULT_STOCK_HEADER)
     init_script = (ROOT / 'configs/initramfs/mainline-arch-disk-init').read_bytes()
     mount_script = (ROOT / 'configs/initramfs/mainline-arch-mount-disk-root').read_bytes()
     ssh_pubkey = args.ssh_pubkey.read_bytes() if args.ssh_pubkey else None
@@ -380,7 +388,8 @@ def main():
         'bytes': len(contents), 'sha256': sha(contents),
         'kernel_sha256': sha(built['kernel']), 'dtb_sha256': sha(built['dtb']),
         'ramdisk_sha256': sha(built['ramdisk']), 'cmdline': args.cmdline,
-        'stock_boot_sha256': sha(args.stock_boot.read_bytes()),
+        'stock_boot_sha256': sha(args.stock_boot.read_bytes()) if args.stock_boot else None,
+        'stock_header_synthesized': args.stock_boot is None,
         'stock_os_version_word_preserved': stock['os_version'],
         'load_addresses': {'kernel': hex(stock['kernel_addr']), 'ramdisk': hex(stock['ramdisk_addr']),
                           'tags': hex(stock['tags_addr']), 'dtb': hex(stock['dtb_addr'])},

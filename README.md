@@ -1,38 +1,44 @@
 # TB-J716F Arch Linux ARM
 
 在联想小新 Pad Pro 2021（Lenovo TB-J716F，SM8250-AC / 骁龙 870）上运行 Arch Linux ARM 的移植工程。
-内容包括：Arch 启动镜像构建脚本、initramfs 挂载/验证脚本、音频与 SSH 辅助配置、移植状态与刷机/构建文档。
+仓库只包含源代码、配置、构建脚本与文档：**不包含固件、预编译镜像、rootfs 镜像或任何设备备份**。
 
-内核、DTB 与基础移植补丁来自 [windows0041/J716F-ubuntu](https://github.com/windows0041/J716F-ubuntu)（Linux 7.4-rc2 快照，含 PR#4 修复）；本仓库只补充 Arch 侧内容，**不包含内核源码与厂商固件**。
+内核/DTB 源码来自 [windows0041/J716F-ubuntu](https://github.com/windows0041/J716F-ubuntu) 的 7.4-rc2 快照与移植补丁（含 PR#4 修复）；本仓库补充 Arch 侧的构建与启动脚本，并提供 GitHub Actions 一键编译。
 
-## 发布镜像
+## 一键编译（GitHub Actions）
 
-预编译产物由本地构建，直接作为 **GitHub Release 资产**发布；本仓库**不使用 GitHub Actions 编译镜像**。
+所有刷入所需文件由 GitHub Actions 从源码编译，不需要本地环境：
 
-| 资产 | 说明 |
-| --- | --- |
-| `boot-arch-j716f-public.img` | Arch 启动镜像（Android v2 boot），88,428,544 字节，sha256 `83b7ca156f69ec0baec9d50fc15f8b2d281b7de0df8f0f7a514d837eac08afc6` |
-| `boot-arch-j716f-public.manifest.json` | 构建清单与摘要 |
-| `Image-7.4.0-rc2-j716f-dirty` | 同版本 raw arm64 内核 Image（用于准备 rootfs、手动刷写） |
-| `sm8250-lenovo-j716f.dtb` | 同版本 DTB |
-| `modules-7.4.0-rc2-j716f-dirty.tar.gz` | 同版本内核模块（供 rootfs 准备阶段使用） |
-| `SHA256SUMS` | 以上资产校验 |
+1. Fork 本仓库（如果准备加入自己的固件/备份，建议 fork 为 Private）。
+2. （可选）按下面“可选输入”提供你自己的固件、原厂备份或 SSH 公钥。
+3. 打开仓库的 **Actions → Build TB-J716F Arch artifacts → Run workflow**。
+4. 在运行结果页下载 artifacts：
+   - **`tb-j716f-boot`**：`boot-arch-j716f.img`、`boot-arch-j716f.manifest.json`、`Image-7.4.0-rc2-j716f-dirty`、`sm8250-lenovo-j716f.dtb`、`modules-7.4.0-rc2-j716f-dirty.tar.gz`、`dtbo-noop.img`（+ manifest）、`vbmeta-disable.img`、`arch-rootfs.ext4.manifest.json`、`SHA256SUMS`，以及可能的 `credentials.txt`
+   - **`tb-j716f-rootfs`**：`arch-rootfs.sparse.img`
+5. 按 [docs/INSTALL.zh-CN.md](docs/INSTALL.zh-CN.md) 用 fastboot 刷入。
 
-镜像关键参数：
+构建过程：下载固定版本的 Linux 7.4-rc2 源码 → 应用本仓库里的移植补丁与 PR#4 覆盖文件 → 用本仓库的内核配置与配置片段编译 Image/DTB/模块 → 下载 Arch Linux ARM aarch64 rootfs 并准备镜像 → 生成 boot 镜像、no-op DTBO 和关闭校验的 vbmeta。所有产物只上传为该次 workflow 的 artifacts。
 
-- kernel release：`7.4.0-rc2-j716f-dirty`
-- kernel sha256：`f8690434d6cbc7bbd863a7dc90352c1ca1c78846e963cea1a06db8304891b97f`
-- dtb sha256：`d1d1d83c0e14d576c53879341e3dfdc1a073bc58507100e94e6a703551ed8f92`
-- cmdline：`console=tty0 rdinit=/init clk_ignore_unused pd_ignore_unused cma=256M loglevel=7 panic=0`
-- rootfs 标记：`arch-j716f-v1`
-- userdata ext4 UUID：`7c50d9ae-517a-49b2-bfb6-1a4938470980`（用于挂载脚本校验，可由 `prepare-arch-rootfs.py --uuid` 指定）
-- initramfs 内嵌 firmware（ADSP/CDSP/SLPI/Venus/ath11k/QCA6390/regulatory）
+### 可选输入
 
-## 已验证功能（实机）
+| 输入 | 提供方式 | 作用 |
+| --- | --- | --- |
+| 设备固件 | 仓库内 `firmware/` 目录（按 `configs/firmware-list.txt` 的路径放置），或 Secret `J716F_FIRMWARE_TAR_URL`（tar.gz 的下载地址）+ `J716F_FIRMWARE_TAR_SHA256` | 打包进 boot 镜像的 initramfs 与 rootfs。**不提供也能编译并启动**，但 ADSP/CDSP/SLPI、Wi‑Fi、蓝牙、Venus 无法工作 |
+| 原厂 boot 备份 | `stock-boot_a.img` 或 Secret `J716F_STOCK_BOOT_URL` | 仅用于读取 Android v2 头（加载地址等）；不提供时使用已经验证的 TB-J716F 默认值 |
+| 原厂 dtbo 备份 | `stock-dtbo_a.img` 或 Secret `J716F_STOCK_DTBO_URL` | 生成保留原厂选板属性的 no-op DTBO；不提供时由主线 DTB 的 `qcom,board-id` 生成单条 no-op overlay |
+| SSH 公钥 | `ssh-pubkey.pub` 或 Secret `J716F_SSH_PUBKEY` | 注入 root 和 alarm 的 `authorized_keys`（幂等） |
+| alarm 密码 | Secret `J716F_ARCH_PASSWORD` | 不提供时随机生成并只写入 `credentials.txt` artifact（不会打印到日志） |
+| rootfs 大小 | workflow_dispatch 输入 `rootfs_size_gib` | 默认 6 GiB；首启自动扩到 userdata 全容量 |
+
+> GitHub Secret 单值上限 48 KB，因此固件 tar 不能用 Secret 内容本身传递；请放入 `firmware/` 目录（私有 fork）或使用 URL。固件不来自本仓库，见 [NOTICE.md](NOTICE.md)。
+
+## 已验证功能（开发期间实机确认）
+
+在带固件的参考构建上确认过：
 
 - 显示与终端（msm DRM / fbcon）
 - Goodix GT7385P 触控（GT738x 协议）+ 主动笔
-- 4×CS35L41 扬声器 + DMIC 麦克风（ALSA 混音路由）
+- 4×CS35L41 扬声器 + DMIC 麦克风（ALSA 混音路由 + `j716f-audio-mixer` 服务）
 - Wi‑Fi 6（QCA6390 / ath11k，iwd）
 - 蓝牙（QCA6390，bluez）
 - ADSP / CDSP / SLPI remoteproc、Venus 视频解码
@@ -42,34 +48,34 @@
 
 ## 未包含 / 限制
 
-- 无桌面环境（当前为控制台 + SSH）
-- 不提供 a650 GPU 固件（按上游设计，走软件渲染）
+- 无桌面环境（控制台 + SSH）
+- 不提供 a650 GPU 固件（按上游设计，软件渲染）
 - 相机模块未移植
-- rootfs 镜像不随仓库发布，请按 [docs/BUILD.zh-CN.md](docs/BUILD.zh-CN.md) 生成
-- 发布启动镜像内嵌了从个人设备提取的原厂固件（ADSP/CDSP/SLPI/Venus/Wi‑Fi/BT/regdb）；Git 树本身不含固件，详见 [NOTICE.md](NOTICE.md)
+- 默认 Actions 构建（未提供固件时）缺少 ADSP/Wi‑Fi/蓝牙/视频解码固件；提供自己的固件后功能完整
+- 每次重新构建的内核时间戳不同，镜像/内核 SHA 随之不同；请以构建产物的 manifest / SHA256SUMS 为准
 
-## 快速开始
+## 安装后建议
 
-1. 备份原厂分区，并准备好该型号的 EDL/QPST 恢复手段。
-2. 按 [docs/BUILD.zh-CN.md](docs/BUILD.zh-CN.md) 生成 Arch rootfs（镜像已提供 Image/DTB/模块，可跳过内核编译）。
-3. 按 [docs/INSTALL.zh-CN.md](docs/INSTALL.zh-CN.md) 用 fastboot 刷入。
+- Wi‑Fi/蓝牙/音频工具：`pacman -S iwd iw bluez bluez-utils alsa-utils wireless-regdb`
+- 音频路由：安装 `configs/audio/j716f-audio-mixer` 与 `j716f-audio-mixer.service`（见 INSTALL 第 5 节）
+- 蓝牙：`systemctl enable --now bluetooth`
 
 ## 仓库结构
 
 ```
-configs/
-  initramfs/            启动镜像 init 与 rootfs 挂载/校验脚本
-  audio/                j716f-audio-mixer 脚本与 systemd 单元
-  ubuntu/usb-network/   USB RNDIS 网络服务配置
-docs/                   状态、刷机、构建文档与发布清单
-tools/project/          Arch 启动镜像、rootfs 准备与镜像脚本
-tools/                  mkbootimg 辅助与 boot 镜像读取工具
-mkbootimg-aosp/         AOSP mkbootimg（Android boot v2）
-verify-bootimg.py       启动镜像静态校验
+.github/workflows/build.yml  一键编译 workflow
+configs/                     内核配置片段、cmdline、initramfs 脚本、音频与 USB 网络配置、固件清单
+docs/                        状态、刷机、构建文档
+kernel-overlay/              PR#4 修复覆盖文件（DTS、goodix、dwc3-qcom、type-c、es7210）
+patches/kernel/              56 文件移植组合补丁（Linux 7.4-rc2）
+tools/project/               Arch boot 镜像、rootfs 准备/镜像、DTBO 生成脚本
+tools/                       mkbootimg 辅助与 boot 镜像读取工具
+mkbootimg-aosp/              AOSP mkbootimg
+verify-bootimg.py            启动镜像静态校验
 ```
 
 ## 来源与致谢
 
-- [windows0041/J716F-ubuntu](https://github.com/windows0041/J716F-ubuntu)：7.4-rc2 内核快照、56 文件移植补丁、PR#4 修复与 J716F 移植经验
+- [windows0041/J716F-ubuntu](https://github.com/windows0041/J716F-ubuntu)：7.4-rc2 移植补丁、PR#4 修复与 J716F 移植经验（内核部分 GPL-2.0）
 - Linux mainline、Arch Linux ARM、iwd、BlueZ、ALSA/UCM 等开源项目
-- 原厂固件（ADSP/CDSP/SLPI/Venus/Wi‑Fi/BT）来自设备本身
+- 固件来自设备所有者自己的设备，不随本仓库分发

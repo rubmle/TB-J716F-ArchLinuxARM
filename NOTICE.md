@@ -1,13 +1,15 @@
 # NOTICE
 
-本仓库包含的脚本与文档基于以下来源：
+## 来源
 
-- [windows0041/J716F-ubuntu](https://github.com/windows0041/J716F-ubuntu) 的 7.4-rc2 内核移植经验、工具与配置（内核部分遵循 GPL-2.0；其 `kernel/linux-7.4-rc2` 快照包含完整上游源码与补丁）。
-- Linux mainline、AOSP `mkbootimg`、Arch Linux ARM、iwd、BlueZ 等项目。
+- 内核基础源码：[torvalds/linux](https://github.com/torvalds/linux) 7.4-rc2（commit `7475ea8b58616b33c04afb976cf0fbaad9dd63fb`，GPL-2.0），由 GitHub Actions 在构建时下载。
+- 移植补丁、内核配置与 PR#4 覆盖文件：来自 [windows0041/J716F-ubuntu](https://github.com/windows0041/J716F-ubuntu)（GPL-2.0），见 `patches/kernel/`、`configs/kernel/`、`kernel-overlay/`。
+- 构建/准备脚本、配置与文档：本仓库维护。
+- 其他：AOSP `mkbootimg`、LineageOS `avbtool`（构建时下载）、Arch Linux ARM、iwd、BlueZ、ALSA/UCM 等。
 
-## 固件说明
+## 固件与设备数据
 
-- Git 仓库**不包含**原厂固件（ADSP/CDSP/SLPI/Venus/Wi‑Fi/蓝牙/触摸配置等），也不包含 Arch rootfs、设备备份或凭据。
-- 预编译启动镜像（Release 资产）内嵌了从个人设备提取的原厂固件，仅方便同型号设备所有者自用；这些固件的权利归联想/高通等原厂所有，再分发与使用请遵守当地法律与相应许可。
-- GPU 固件（a650）按上游项目设计未包含。
-- 刷机有变砖风险；请务必备份原厂分区并保留 EDL/QPST 恢复手段。作者不对设备损坏或数据丢失负责。
+- Git 仓库**不包含**固件（ADSP/CDSP/SLPI/Venus/Wi‑Fi/蓝牙/触摸配置等）、Arch rootfs、设备备份、序列号、MAC、网络凭据或私钥，也不发布预编译镜像。
+- 预编译镜像中的固件以及 initramfs 中固件是否出现，完全取决于构建者在自己的 fork 中提供的输入（`firmware/` 目录或 URL secret）；这些固件不出现在本仓库的 Git 历史中。
+- a650 GPU 固件按上游设计不包含。
+- 刷机有变砖风险；请备份原厂分区并保留 EDL/QPST 恢复手段。作者不对设备损坏或数据丢失负责。

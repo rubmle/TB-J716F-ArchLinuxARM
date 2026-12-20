@@ -1,3 +1,12 @@
-*.b64
+work/
+dist/
+rootfs/
+fw/
+inputs/
+*.sparse.img
+*.ext4
+*.pkg
+*.pkg.tar.*
+credentials.txt
 __pycache__/
 *.pyc
