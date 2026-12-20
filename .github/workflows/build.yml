@@ -120,7 +120,7 @@ jobs:
           J716F_ARCH_PASSWORD: ${{ secrets.J716F_ARCH_PASSWORD }}
         run: |
           set -euo pipefail
-          curl -fL --retry 3 -o "$WORK/alarm.tar.gz" "https://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz"
+          curl -fL --retry 3 -o "$WORK/alarm.tar.gz" "http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz"
           mkdir -p "$GITHUB_WORKSPACE/rootfs"
           sudo tar -xpf "$WORK/alarm.tar.gz" -C "$GITHUB_WORKSPACE/rootfs"
           sudo cp --remove-destination /etc/resolv.conf "$GITHUB_WORKSPACE/rootfs/etc/resolv.conf"
