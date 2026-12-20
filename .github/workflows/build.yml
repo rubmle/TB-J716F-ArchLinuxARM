@@ -92,10 +92,27 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$WORK" "$DIST"
-          curl -fL --retry 3 -o "$WORK/linux.tar.gz" "https://codeload.github.com/torvalds/linux/tar.gz/${KERNEL_BASE_SHA}"
-          echo "${KERNEL_BASE_SHA256}  $WORK/linux.tar.gz" | sha256sum -c -
-          tar -xzf "$WORK/linux.tar.gz" -C "$WORK"
-          mv "$WORK"/linux-* "$WORK/linux"
+          rm -rf "$WORK/linux" "$WORK"/linux-*
+          kernel_ready=0
+          if curl -fL --retry 5 --retry-delay 10 -o "$WORK/linux.tar.gz" "https://codeload.github.com/torvalds/linux/tar.gz/${KERNEL_BASE_SHA}"; then
+            if echo "${KERNEL_BASE_SHA256}  $WORK/linux.tar.gz" | sha256sum -c -; then
+              tar -xzf "$WORK/linux.tar.gz" -C "$WORK"
+              mv "$WORK"/linux-* "$WORK/linux"
+              kernel_ready=1
+            fi
+          fi
+          if [ "$kernel_ready" = 0 ]; then
+            echo "codeload download failed; falling back to git clone"
+            rm -rf "$WORK/linux"
+            git clone --depth 1 --branch v7.4-rc2 https://github.com/torvalds/linux.git "$WORK/linux" || (
+              mkdir -p "$WORK/linux" && cd "$WORK/linux" && git init -q . &&
+              git remote add origin https://github.com/torvalds/linux.git &&
+              git fetch --depth 1 origin "${KERNEL_BASE_SHA}" &&
+              git checkout -q FETCH_HEAD
+            )
+            test "$(git -C "$WORK/linux" rev-parse HEAD)" = "${KERNEL_BASE_SHA}"
+            rm -rf "$WORK/linux/.git"
+          fi
           cd "$WORK/linux"
           git apply --whitespace=nowarn "$GITHUB_WORKSPACE/patches/kernel/linux-7.4-rc2-j716f.patch"
           cp -a "$GITHUB_WORKSPACE/kernel-overlay/." .
