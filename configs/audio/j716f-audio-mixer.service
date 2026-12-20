@@ -1,0 +1,13 @@
+[Unit]
+Description=Apply J716F speaker and DMIC mixer routes
+After=sound.target systemd-udevd.service
+ConditionPathExists=/proc/device-tree/compatible
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/bin/sleep 1
+ExecStart=/usr/local/sbin/j716f-audio-mixer
+
+[Install]
+WantedBy=multi-user.target

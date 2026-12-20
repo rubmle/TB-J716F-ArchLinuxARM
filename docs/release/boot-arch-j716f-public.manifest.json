@@ -1,0 +1,40 @@
+{
+  "purpose": "Arch Linux ARM on TB-J716F (ext4 root in userdata)",
+  "kernel_release": "7.4.0-rc2-j716f-dirty",
+  "marker": "arch-j716f-v1",
+  "filesystem_uuid": "7c50d9ae-517a-49b2-bfb6-1a4938470980",
+  "root_partition_bytes": 116237611008,
+  "bytes": 88428544,
+  "sha256": "83b7ca156f69ec0baec9d50fc15f8b2d281b7de0df8f0f7a514d837eac08afc6",
+  "kernel_sha256": "f8690434d6cbc7bbd863a7dc90352c1ca1c78846e963cea1a06db8304891b97f",
+  "dtb_sha256": "d1d1d83c0e14d576c53879341e3dfdc1a073bc58507100e94e6a703551ed8f92",
+  "ramdisk_sha256": "f3c18eb7c0daf564a3731cbc7e562571b635ade7da1823142a91aee54bdc35af",
+  "cmdline": "console=tty0 rdinit=/init clk_ignore_unused pd_ignore_unused cma=256M loglevel=7 panic=0",
+  "stock_boot_sha256": "3da52972546aa2cd214cfa7650b5769970815734afe4bd022b8b020373815241",
+  "stock_os_version_word_preserved": 369099125,
+  "load_addresses": {
+    "kernel": "0x8000",
+    "ramdisk": "0x1000000",
+    "tags": "0x100",
+    "dtb": "0x1f00000"
+  },
+  "fsck_bundle": {
+    "blkid": "79d950c520a7de139652d526f5e705e92c5656eee95f8a78c408d4d06ed16775",
+    "e2fsck": "48abcde5daff900e774f17f255580a3306d35b21bc2c8660b82016835e3f295c",
+    "ld-linux-aarch64.so.1": "b1f2738bdb51e6419d7062f96c8a44bd68853698dc5ac624fa6ca9f9b03d456d",
+    "libblkid.so.1": "36c2815cbef03db5a25334cf7355d8b4d2b7867398bf7f485806493ec7b92e42",
+    "libc.so.6": "6ab264fb4e8df9942b0fb75b48fcd5c30b2f081d8dfaa6c25d7be1d3fce5b2ab",
+    "libcom_err.so.2": "e00d7e9f917da09261087bda0b421f1749c8f1536e9ee13f6f0361177243e788",
+    "libe2p.so.2": "76354e6f09bfc86ff28467ec8a23e94cf7bd6e4d7d3be4acd60fe0e3153749f9",
+    "libext2fs.so.2": "7714544a666b472dfdf54e4c074401ac957e6c38053382ef94630a69bbc3ab4a",
+    "libuuid.so.1": "98f5106993cd1523eff94cfb46380fd802071113eb6b4e4895042d3bd3c33dc8"
+  },
+  "applet_check": "passed",
+  "initramfs_entry_count": 818,
+  "ssh_pubkey_included": false,
+  "ssh_pubkey_sha256": null,
+  "internal_storage_auto_mounted": false,
+  "partition_merge_helper_included": false,
+  "hardware_boot_verified": false,
+  "device_accessed_during_build": false
+}

@@ -1,0 +1,5 @@
+# Pass this file to build-mainline-arch-disk.py --ssh-pubkey to inject a
+# single-line SSH public key into /root/.ssh/authorized_keys and
+# /home/alarm/.ssh/authorized_keys at boot (idempotent).
+# Example (replace with your own):
+# ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... user@example

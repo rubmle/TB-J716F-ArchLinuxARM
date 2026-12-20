@@ -1,0 +1,89 @@
+#!/bin/sh
+# Mount only the explicitly prepared Arch ext4 filesystem in userdata.
+# Never format, repartition, resize, or mount another internal partition.
+set -eu
+bb() { /bin/busybox "$@"; }
+fail() { echo "Arch disk root: $*" >&2; exit 1; }
+[ "$PPID" = 1 ] || fail "must be called by initramfs PID 1"
+bb tr '\000' '\n' < /sys/firmware/devicetree/base/compatible | bb grep -qx lenovo,j716f || fail "wrong board"
+read -r kernel_release < /etc/j716f-kernel-release
+[ -n "$kernel_release" ] || fail "missing kernel release"
+[ "$(bb uname -r)" = "$kernel_release" ] || fail "wrong kernel"
+bb awk '$2 == "/" && $3 == "rootfs" { ok=1 } END { exit !ok }' /proc/mounts || fail "not initramfs"
+bb awk '$2 == "/run" && $3 == "tmpfs" { ok=1 } END { exit !ok }' /proc/mounts || fail "/run is not RAM"
+bb awk '$1 ~ /^\/dev\// { bad=1 } END { exit bad }' /proc/mounts || fail "block storage already mounted"
+read -r expected < /etc/j716f-disk-root-uuid
+[ "${#expected}" = 36 ] || fail "invalid filesystem UUID"
+case "$expected" in *[!0123456789abcdef-]*) fail "invalid filesystem UUID" ;; esac
+read -r kernel_sha < /etc/j716f-disk-kernel-sha256
+[ "${#kernel_sha}" = 64 ] || fail "invalid kernel digest"
+case "$kernel_sha" in *[!0123456789abcdef]*) fail "invalid kernel digest" ;; esac
+read -r marker < /etc/j716f-disk-root-marker
+[ -n "$marker" ] || fail "missing disk root marker"
+device=
+node=
+count=0
+attempts=0
+while [ "$attempts" -lt 30 ]; do
+    count=0
+    for candidate in /sys/class/block/*; do
+        if bb grep -qx PARTNAME=userdata "$candidate/uevent" 2>/dev/null; then
+            device=/dev/${candidate##*/}
+            node=$candidate
+            count=$((count + 1))
+        fi
+    done
+    [ "$count" = 0 ] || break
+    attempts=$((attempts + 1))
+    bb sleep 1
+done
+[ "$count" = 1 ] && [ -b "$device" ] || fail "userdata partition not unique or missing"
+read -r expected_bytes < /etc/j716f-disk-root-bytes
+case "$expected_bytes" in 116237611008|124827545600) ;; *) fail "unreviewed userdata capacity" ;; esac
+[ "$(( $(bb cat "$node/size") * 512 ))" = "$expected_bytes" ] || fail "unexpected userdata size"
+fsck=/lib/j716f-fsck
+loader="$fsck/ld-linux-aarch64.so.1"
+[ -x "$loader" ] && [ -x "$fsck/e2fsck" ] && [ -x "$fsck/blkid" ] || fail "missing filesystem tools"
+identity=$("$loader" --library-path "$fsck" "$fsck/blkid" "$device" 2>/dev/null || true)
+printf '%s\n' "$identity" | bb grep -Fq "UUID=\"$expected\"" || fail "filesystem UUID mismatch"
+printf '%s\n' "$identity" | bb grep -Fq 'TYPE="ext4"' || fail "filesystem is not ext4"
+[ ! -L /newroot ] || fail "symlink root mount point"
+bb mkdir -p /newroot
+[ -z "$(bb ls -A /newroot)" ] || fail "root mount point not empty"
+result=0
+"$loader" --library-path "$fsck" "$fsck/e2fsck" -p "$device" || result=$?
+case "$result" in 0|1) ;; *) fail "filesystem check needs manual attention ($result)" ;; esac
+bb mount -t ext4 -o ro,errors=remount-ro "$device" /newroot
+if [ "$(bb cat /newroot/etc/j716f-disk-desktop)" != "$marker" ]; then
+    bb umount /newroot
+    fail "wrong disk root marker"
+fi
+[ -d "/newroot/usr/lib/modules/$kernel_release" ] || { bb umount /newroot; fail "missing matching modules"; }
+set -- $(bb sha256sum "/newroot/boot/Image-$kernel_release" 2>/dev/null || true)
+[ "$1" = "$kernel_sha" ] || { bb umount /newroot; fail "kernel staging mismatch"; }
+for directory in dev proc sys run; do
+    [ -d "/newroot/$directory" ] && [ ! -L "/newroot/$directory" ] || { bb umount /newroot; fail "invalid root mount directories"; }
+done
+bb mkdir -p /run/j716f-disk-desktop
+printf '%s\n' "$device" > /run/j716f-disk-desktop/device
+bb touch /run/j716f-disk-desktop/active
+# Optional: inject an administrator SSH public key supplied at build time
+# (build-mainline-arch-disk.py --ssh-pubkey FILE -> /etc/j716f-admin-key).
+if [ -s /etc/j716f-admin-key ]; then
+    if bb mount -o remount,rw /newroot 2>/dev/null; then
+        key=$(bb cat /etc/j716f-admin-key)
+        bb mkdir -p /newroot/root/.ssh /newroot/home/alarm/.ssh || true
+        for file in /newroot/root/.ssh/authorized_keys /newroot/home/alarm/.ssh/authorized_keys; do
+            bb grep -qxF "$key" "$file" 2>/dev/null || printf '%s\n' "$key" >> "$file" || true
+        done
+        bb chmod 700 /newroot/root/.ssh /newroot/home/alarm/.ssh || true
+        bb chmod 600 /newroot/root/.ssh/authorized_keys /newroot/home/alarm/.ssh/authorized_keys || true
+        bb chown -R 0:0 /newroot/root/.ssh || true
+        bb chown -R 1000:1000 /newroot/home/alarm/.ssh || true
+        bb sync || true
+        bb mount -o remount,ro /newroot 2>/dev/null || true
+    fi
+fi
+for directory in dev proc sys run; do
+    bb mount --move "/$directory" "/newroot/$directory"
+done

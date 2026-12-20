@@ -1,0 +1,29 @@
+# Firmware files expected by the boot image initramfs (under /lib/firmware).
+# Not distributed in this repository: extract from your own stock firmware / device.
+# Do NOT add a650 GPU firmware (a650_sqe.fw / a650_zap.mbn) - intentionally unsupported.
+# A goodix/j716f_cfg.bin is not needed: the touch driver uses the controller flash config.
+# regulatory.db* come from the Arch 'wireless-regdb' package.
+
+ath11k/QCA6390/hw2.0/amss.bin
+ath11k/QCA6390/hw2.0/board-2.bin
+ath11k/QCA6390/hw2.0/m3.bin
+qca/htbtfw20.tlv
+qca/htnv20.bin
+qcom/sm8250/LENOVO/J716F/adsp.mbn
+qcom/sm8250/LENOVO/J716F/cdsp.mbn
+qcom/sm8250/LENOVO/J716F/slpi.mbn
+qcom/sm8250/LENOVO/J716F/venus.bin
+qcom/sm8250/LENOVO/J716F/venus.b00
+qcom/sm8250/LENOVO/J716F/venus.b01
+qcom/sm8250/LENOVO/J716F/venus.b02
+qcom/sm8250/LENOVO/J716F/venus.b03
+qcom/sm8250/LENOVO/J716F/venus.b04
+qcom/sm8250/LENOVO/J716F/venus.b05
+qcom/sm8250/LENOVO/J716F/venus.b06
+qcom/sm8250/LENOVO/J716F/venus.b07
+qcom/sm8250/LENOVO/J716F/venus.b08
+qcom/sm8250/LENOVO/J716F/venus.b09
+qcom/sm8250/LENOVO/J716F/venus.b10
+qcom/sm8250/LENOVO/J716F/venus.b19
+regulatory.db
+regulatory.db.p7s

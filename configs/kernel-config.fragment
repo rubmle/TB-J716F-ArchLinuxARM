@@ -1,0 +1,7 @@
+# Additional options on top of upstream configs/kernel/j716f-7.4-rc2.config
+# (run 'make ARCH=arm64 ... olddefconfig' after enabling).
+CONFIG_SND_SOC_ES7210=y
+CONFIG_INPUT_GOODIX_FP_SPI=y
+CONFIG_TEE_QSEECOM=y
+CONFIG_LEDS_CLASS_FLASH=y
+CONFIG_LEDS_QCOM_FLASH=y

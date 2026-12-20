@@ -1,0 +1,34 @@
+#!/bin/sh
+# Apply the J716F speaker/microphone mixer routes (from repo UCM2 HiFi.conf).
+amixer -c 0 cset "name='PRI_MI2S_RX Audio Mixer MultiMedia1'" on
+amixer -c 0 cset "name='VA DMIC MUX0'" DMIC2
+amixer -c 0 cset "name='VA DMIC MUX1'" DMIC2
+amixer -c 0 cset "name='VA DEC0 MUX'" VA_DMIC
+amixer -c 0 cset "name='VA DEC1 MUX'" VA_DMIC
+amixer -c 0 cset "name='VA_AIF1_CAP Mixer DEC0'" on
+amixer -c 0 cset "name='VA_AIF1_CAP Mixer DEC1'" on
+amixer -c 0 cset "name='MultiMedia2 Mixer VA_CODEC_DMA_TX_0'" on
+amixer -c 0 cset "name='DMIC EN'" on
+amixer -c 0 cset "name='VA_DEC0 Volume'" 96
+amixer -c 0 cset "name='VA_DEC1 Volume'" 96
+amixer -c 0 cset "name='MultiMedia3 Mixer TX_CODEC_DMA_TX_3'" off
+amixer -c 0 cset "name='MultiMedia3 Mixer VA_CODEC_DMA_TX_0'" off
+amixer -c 0 cset "name='MultiMedia3 Mixer PRI_MI2S_TX'" off
+amixer -c 0 cset "name='VA_AIF1_CAP Mixer DEC2'" off
+amixer -c 0 cset "name='VA_AIF1_CAP Mixer DEC3'" off
+amixer -c 0 cset "name='Digital PCM Volume'" 817
+amixer -c 0 cset "name='SPK2 Digital PCM Volume'" 817
+amixer -c 0 cset "name='SPK3 Digital PCM Volume'" 817
+amixer -c 0 cset "name='SPK4 Digital PCM Volume'" 817
+amixer -c 0 cset "name='Analog PCM Volume'" 0
+amixer -c 0 cset "name='PCM Source'" ASP
+amixer -c 0 cset "name='SPK2 Analog PCM Volume'" 0
+amixer -c 0 cset "name='SPK2 PCM Source'" ASP
+amixer -c 0 cset "name='SPK3 Analog PCM Volume'" 0
+amixer -c 0 cset "name='SPK3 PCM Source'" ASP
+amixer -c 0 cset "name='SPK4 Analog PCM Volume'" 0
+amixer -c 0 cset "name='SPK4 PCM Source'" ASP
+amixer -c 0 cset "name='SPK2 SPK Switch'" on
+amixer -c 0 cset "name='SPK3 SPK Switch'" on
+amixer -c 0 cset "name='SPK4 SPK Switch'" on
+exit 0
