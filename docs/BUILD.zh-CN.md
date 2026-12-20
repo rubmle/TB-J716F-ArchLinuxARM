@@ -119,3 +119,4 @@ python3 "$(find "$WORK/avb" -maxdepth 1 -name 'avbtool*' | head -1)" \
 - `--firmware-dir` 可为空目录；为空时构建仍成功，但早期固件加载会失败。
 - 启动镜像上限 100663296 字节；默认 cmdline 见 `configs/cmdline.txt`。
 - 无 `--stock-boot` 时 manifest 中 `stock_header_synthesized` 为 true、`stock_boot_sha256` 为 null。
+- `prepare-arch-rootfs.py` 默认在缺少设备固件时只打印警告；本地可用 `--strict-firmware` 强制失败。

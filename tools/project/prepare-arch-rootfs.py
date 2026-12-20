@@ -242,10 +242,25 @@ REQUIRED_FIRMWARE = (
     'ath11k/QCA6390/hw2.0/board-2.bin',
 )
 
+# Accepted on-device names for the firmware loaded from the initramfs
+# (the boot image stores adsp.mbn/cdsp.mbn/slpi.mbn/venus.bin).
+FIRMWARE_ALIASES = {
+    'qcom/sm8250/LENOVO/J716F/adsp.mdt': ('qcom/sm8250/LENOVO/J716F/adsp.mbn',),
+    'qcom/sm8250/LENOVO/J716F/cdsp.mdt': ('qcom/sm8250/LENOVO/J716F/cdsp.mbn',),
+    'qcom/sm8250/LENOVO/J716F/slpi.mdt': ('qcom/sm8250/LENOVO/J716F/slpi.mbn',),
+    'qcom/sm8250/LENOVO/J716F/venus.mdt': ('qcom/sm8250/LENOVO/J716F/venus.bin',),
+}
+
 
 def check_firmware(rootfs):
     fw = rootfs / 'usr/lib/firmware'
-    missing = [name for name in REQUIRED_FIRMWARE if not (fw / name).is_file()]
+    missing = []
+    for name in REQUIRED_FIRMWARE:
+        if (fw / name).is_file():
+            continue
+        if any((fw / alias).is_file() for alias in FIRMWARE_ALIASES.get(name, ())):
+            continue
+        missing.append(name)
     a650 = sorted(str(path.relative_to(fw)) for path in fw.rglob('*') if path.is_file() and 'a650' in path.name)
     return {'missing': missing, 'a650_present': a650}
 
@@ -283,6 +298,8 @@ def main():
     parser.add_argument('--password-env', default='J716F_ARCH_USER_PASSWORD')
     parser.add_argument('--password-file', type=Path, default=None)
     parser.add_argument('--report', type=Path, default=Path('/root/arch-build/rootfs-prepare.json'))
+    parser.add_argument('--strict-firmware', action='store_true',
+                        help='Fail when required device firmware is missing (default: warn only)')
     args = parser.parse_args()
     rootfs = args.rootfs.resolve(strict=True)
     os_release = (rootfs / 'etc/os-release').read_text()
@@ -298,7 +315,11 @@ def main():
     usb = install_usb_network(rootfs, args.repo, args.busybox)
     first_boot = install_first_boot(rootfs, args.busybox)
     firmware = check_firmware(rootfs)
-    require(not firmware['missing'], 'Missing firmware: ' + ', '.join(firmware['missing']))
+    if firmware['missing']:
+        message = 'Missing firmware (Wi-Fi/Bluetooth/DSP will not work): ' + ', '.join(firmware['missing'])
+        if args.strict_firmware:
+            require(False, message)
+        print('WARNING: ' + message, file=sys.stderr)
     cleaned = cleanup(rootfs)
     report = {
         'rootfs': str(rootfs), 'filesystem_uuid': uuid_text, 'marker': args.marker,

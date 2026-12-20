@@ -21,7 +21,7 @@
 
 > 没有提供固件时 workflow 仍会成功并提示警告：镜像可以启动、触控/声卡可用，但 ADSP/CDSP/SLPI、Wi‑Fi、蓝牙和 Venus 不可用。
 >
-> `firmware/` 目录必须按 `configs/firmware-list.txt` 的相对路径放置（即 `qcom/sm8250/LENOVO/J716F/...`、`ath11k/QCA6390/hw2.0/...`、`qca/...`、`regulatory.db*`）。
+> `firmware/` 目录必须按 `configs/firmware-list.txt` 的相对路径放置（即 `qcom/sm8250/LENOVO/J716F/...`、`ath11k/QCA6390/hw2.0/...`、`qca/...`、`regulatory.db*`）；ADSP/CDSP/SLPI/Venus 使用 initramfs 的 `.mbn`/`venus.bin` 命名（rootfs 检查同时接受原厂 `.mdt`）。
 >
 > 如果提供了自己的 `stock-dtbo_a.img`，workflow 会生成与原厂选板元数据一致的 no-op DTBO；否则会用主线 DTB 的 `qcom,board-id`/`qcom,msm-id` 生成单条 no-op overlay（已用 fdtoverlay 确认不改变主线 DTB）。
 

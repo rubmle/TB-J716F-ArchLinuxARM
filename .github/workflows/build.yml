@@ -45,7 +45,7 @@ jobs:
             build-essential gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
             bc bison flex libssl-dev libelf-dev libncurses-dev \
             python3 git curl xz-utils zstd device-tree-compiler \
-            qemu-user-binfmt e2fsprogs ca-certificates
+            qemu-user-binfmt e2fsprogs android-sdk-libsparse-utils ca-certificates
           sudo systemctl restart systemd-binfmt 2>/dev/null || true
           ls /proc/sys/fs/binfmt_misc/ 2>/dev/null || true
 
@@ -74,6 +74,7 @@ jobs:
           if [ -n "${J716F_STOCK_BOOT_URL:-}" ]; then curl -fL --retry 3 -o inputs/stock-boot_a.img "$J716F_STOCK_BOOT_URL"; fi
           if [ -f ssh-pubkey.pub ]; then cp ssh-pubkey.pub inputs/ssh-pubkey.pub; fi
           if [ -n "${J716F_SSH_PUBKEY:-}" ]; then printf '%s\n' "$J716F_SSH_PUBKEY" > inputs/ssh-pubkey.pub; fi
+          echo "DEVICE_FIRMWARE_FILES=$(find fw -type f 2>/dev/null | wc -l)" >> "$GITHUB_ENV"
           if [ ! -f fw/regulatory.db ]; then
             for base in https://mirror.archlinuxarm.org https://mirrors.tuna.tsinghua.edu.cn/archlinuxarm; do
               pkg=$(curl -fsSL --retry 3 --max-time 60 "$base/aarch64/core/" | grep -oE 'wireless-regdb-[^"<>]*\.pkg\.tar\.[a-z0-9]+' | sort -u | tail -1 || true)
@@ -198,8 +199,8 @@ jobs:
              dtbo-noop.img dtbo-noop.manifest.json vbmeta-disable.img arch-rootfs.ext4.manifest.json \
              $( [ -f credentials.txt ] && echo credentials.txt ) > SHA256SUMS)
           ls -l "$DIST"
-          if [ "$(find fw -type f | wc -l)" = "0" ]; then
-            echo "::warning::No firmware was provided. The boot image boots without ADSP/CDSP/SLPI, Wi-Fi, Bluetooth and Venus; see README."
+          if [ "${DEVICE_FIRMWARE_FILES:-0}" = "0" ]; then
+            echo "::warning::No device firmware was provided. The boot image boots without ADSP/CDSP/SLPI, Wi-Fi, Bluetooth and Venus; see README."
           fi
 
       - name: Upload boot and helper artifacts
@@ -225,7 +226,7 @@ jobs:
             echo "## TB-J716F Arch build"
             echo ""
             echo "- Kernel release: ${KERNEL_RELEASE}"
-            echo "- Firmware files supplied: $(find fw -type f 2>/dev/null | wc -l)"
+            echo "- Device firmware files supplied: ${DEVICE_FIRMWARE_FILES:-0}"
             echo "- Artifacts: tb-j716f-boot (boot image, Image, DTB, modules, dtbo-noop, vbmeta-disable, SHA256SUMS) and tb-j716f-rootfs (arch-rootfs.sparse.img)"
             if [ -f dist/credentials.txt ]; then echo "- alarm password is in dist/credentials.txt inside the boot artifact."; fi
           } >> "$GITHUB_STEP_SUMMARY"
